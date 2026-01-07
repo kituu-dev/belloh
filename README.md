@@ -1,4 +1,3 @@
-````markdown
 # Yeet 🚀
 
 A lightweight, fast development server with hot reload for static websites. Built with Go.
@@ -32,7 +31,6 @@ go mod tidy
 # Install globally
 go install
 ```
-````
 
 ### Add to PATH
 
