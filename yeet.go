@@ -161,7 +161,7 @@ func reloadInject() string {
 func reloadScript(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/javascript")
 	w.Write([]byte(`
-console.log('🔄 LiveGo hot reload connected');
+console.log('🔄 yeet hot reload connected');
 const es = new EventSource("/__yeet_events");
 es.onmessage = () => {
 	console.log('🔄 Reloading...');
