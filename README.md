@@ -21,11 +21,11 @@ A lightweight, fast development server with hot reload for static websites. Buil
 
 ```bash
 # Clone or download the repository
-git clone https://github.com/yourusername/yeet.git
+git clone https://github.com/whistlink/yeet.git
 cd yeet
 
 # Initialize Go module
-go mod init github.com/yourusername/yeet
+go mod init github.com/whistlink/yeet
 go mod tidy
 
 # Install globally
@@ -82,6 +82,7 @@ yeet -dir ./public -port 5000 -open=false
 | `-dir`  | `.`     | Directory to serve                    |
 | `-port` | `3000`  | Port to listen on                     |
 | `-open` | `true`  | Automatically open browser on startup |
+| `-file` | `""`    | Individual HTML file to serve         |
 
 ### Examples
 

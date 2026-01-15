@@ -27,27 +27,63 @@ func main() {
 	dir := flag.String("dir", ".", "directory to serve")
 	port := flag.Int("port", 5173, "port to listen on")
 	open := flag.Bool("open", true, "open browser automatically")
+	file := flag.String("file", "", "individual html file to serve (can be absolute or relative path)")
 	flag.Parse()
 
-	root, err := filepath.Abs(*dir)
-	if err != nil {
-		fmt.Printf("❌ Error: %v\n", err)
-		os.Exit(1)
+	var root string
+	var fileMode bool
+	var targetFile string
+
+	if *file != "" {
+		// File mode - serve a specific file
+		fileMode = true
+		absFile, err := filepath.Abs(*file)
+		if err != nil {
+			fmt.Printf("❌ Error resolving file path: %v\n", err)
+			os.Exit(1)
+		}
+
+		// Check if file exists
+		if _, err := os.Stat(absFile); os.IsNotExist(err) {
+			fmt.Printf("❌ Error: File not found: %s\n", absFile)
+			os.Exit(1)
+		}
+
+		targetFile = absFile
+		root = filepath.Dir(absFile) // Watch the directory containing the file
+	} else {
+		// Directory mode - serve entire directory
+		var err error
+		root, err = filepath.Abs(*dir)
+		if err != nil {
+			fmt.Printf("❌ Error: %v\n", err)
+			os.Exit(1)
+		}
 	}
 
 	go watch(root)
 
 	http.HandleFunc("/__yeet_events", sseHandler)
 	http.HandleFunc("/__yeet_reload.js", reloadScript)
-	http.Handle("/", fileHandler(root))
+
+	if fileMode {
+		http.Handle("/", singleFileHandler(targetFile))
+	} else {
+		http.Handle("/", fileHandler(root))
+	}
 
 	addr := fmt.Sprintf(":%d", *port)
 	url := fmt.Sprintf("http://localhost%s", addr)
 
 	fmt.Println("┌────────────────────────────────────────┐")
-	fmt.Printf(" │🚀 Yeet Server Running               	 │\n")
+	fmt.Printf(" │🚀 Yeet Server Running               	│\n")
 	fmt.Println("├────────────────────────────────────────┤")
-	fmt.Printf("│ 📁 Directory: %-24s │\n", truncate(root, 24))
+	if fileMode {
+		fmt.Printf("│ 📄 File:      %-24s │\n", truncate(filepath.Base(targetFile), 24))
+		fmt.Printf("│ 📁 Path:      %-24s │\n", truncate(filepath.Dir(targetFile), 24))
+	} else {
+		fmt.Printf("│ 📁 Directory: %-24s │\n", truncate(root, 24))
+	}
 	fmt.Printf("│ 🌐 Local:     %-24s │\n", url)
 	fmt.Printf("│ 🔄 Hot Reload: enabled                 │\n")
 	fmt.Println("└────────────────────────────────────────┘")
@@ -69,6 +105,72 @@ func truncate(s string, max int) string {
 		return s
 	}
 	return "..." + s[len(s)-max+3:]
+}
+
+func singleFileHandler(targetFile string) http.HandlerFunc {
+	targetDir := filepath.Dir(targetFile)
+	targetFileName := filepath.Base(targetFile)
+	fileServer := http.FileServer(http.Dir(targetDir))
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
+
+		// If requesting root, serve the target HTML file
+		if path == "/" || path == "/"+targetFileName {
+			f, err := os.Open(targetFile)
+			if err != nil {
+				http.Error(w, "File not found", http.StatusNotFound)
+				return
+			}
+			defer f.Close()
+
+			data, err := io.ReadAll(f)
+			if err != nil {
+				http.Error(w, "Error reading file", http.StatusInternalServerError)
+				return
+			}
+
+			html := string(data)
+
+			// Inject reload script
+			injected := false
+			if idx := strings.LastIndex(strings.ToLower(html), "</body>"); idx != -1 {
+				html = html[:idx] + reloadInject() + html[idx:]
+				injected = true
+			} else if idx := strings.LastIndex(strings.ToLower(html), "</html>"); idx != -1 {
+				html = html[:idx] + reloadInject() + html[idx:]
+				injected = true
+			} else {
+				html += reloadInject()
+				injected = true
+			}
+
+			if injected {
+				fmt.Printf("    💉 Injected hot reload script\n")
+			}
+
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Write([]byte(html))
+
+			logRequest(r, "text/html")
+			return
+		}
+
+		// For other resources (CSS, JS, images, etc.), serve from the same directory
+		// Check if file exists to determine proper logging
+		fsPath := filepath.Join(targetDir, filepath.Clean(path))
+		if _, err := os.Stat(fsPath); err == nil {
+			// Determine content type for logging
+			contentType := ""
+			if strings.HasSuffix(path, ".css") {
+				contentType = "text/css"
+			} else if strings.HasSuffix(path, ".js") {
+				contentType = "application/javascript"
+			}
+			logRequest(r, contentType)
+		}
+		fileServer.ServeHTTP(w, r)
+	}
 }
 
 func fileHandler(root string) http.HandlerFunc {
@@ -161,13 +263,13 @@ func reloadInject() string {
 func reloadScript(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/javascript")
 	w.Write([]byte(`
-console.log('🔄 yeet hot reload connected');
-const es = new EventSource("/__yeet_events");
-es.onmessage = () => {
+	console.log('🔄 yeet reload connected!');
+	const es = new EventSource("/__yeet_events");
+	es.onmessage = () => {
 	console.log('🔄 Reloading...');
 	location.reload();
-};
-es.onerror = () => console.log('⚠️ LiveGo connection lost');
+	};
+	es.onerror = () => console.log('⚠️ yeet reload connection lost');
 `))
 }
 
