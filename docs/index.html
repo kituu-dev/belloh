@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Belloh: save your file, see the page</title>
+    <meta
+      name="description"
+      content="A tiny local development server with automatic browser reload. Built with Go."
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans@5.3.0/index.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5.3.0/index.css"
+    />
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              bg: "#0b0d0c",
+              panel: "#121514",
+              line: "#252a28",
+              ink: "#f2f1ec",
+              soft: "#939a96",
+              lime: "#b7f04a",
+            },
+            fontFamily: {
+              sans: ['"Instrument Sans Variable"', "system-ui", "sans-serif"],
+              mono: ['"JetBrains Mono Variable"', "ui-monospace", "monospace"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      /* Keep code and the ASCII banner free of joined characters */
+      code,
+      pre,
+      .font-mono {
+        font-variant-ligatures: none;
+      }
+      html {
+        background: #0b0d0c;
+      }
+      html.lenis,
+      html.lenis body {
+        height: auto;
+      }
+      .lenis.lenis-smooth {
+        scroll-behavior: auto !important;
+      }
+      #bg {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100lvh;
+        z-index: -1;
+        pointer-events: none;
+      }
+      .i {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .cur {
+        display: inline-block;
+        width: 0.6em;
+        height: 1.1em;
+        vertical-align: text-bottom;
+        background: #f2f1ec;
+        animation: blink 1s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cur {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="font-sans text-ink antialiased">
+    <canvas id="bg" aria-hidden="true"></canvas>
+
+    <svg class="hidden">
+      <symbol id="reload" viewBox="0 0 24 24">
+        <path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7" />
+      </symbol>
+      <symbol id="folder" viewBox="0 0 24 24">
+        <path d="M3 6h6l2 2h10v11H3z" />
+      </symbol>
+      <symbol id="file" viewBox="0 0 24 24">
+        <path d="M6 3h8l4 4v14H6zM14 3v5h4" />
+      </symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+      </symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <path d="M9 9h11v11H9zM5 15H4V4h11v1" />
+      </symbol>
+    </svg>
+
+    <header
+      class="mx-auto flex max-w-5xl items-center justify-between px-5 py-5 text-sm"
+    >
+      <a href="#" class="font-mono text-base"
+        ><span class="text-lime">&gt;_</span> belloh</a
+      >
+      <nav class="flex gap-6 text-soft">
+        <a href="#install" class="hover:text-ink">Install</a>
+        <a
+          href="https://github.com/kituu-dev/belloh#readme"
+          class="hover:text-ink"
+          >Docs</a
+        >
+        <a href="https://github.com/kituu-dev/belloh" class="hover:text-ink"
+          >GitHub</a
+        >
+      </nav>
+    </header>
+
+    <main class="mx-auto max-w-5xl px-5">
+      <section class="pb-24 pt-16 text-center">
+        <h1 class="hero text-5xl font-semibold tracking-tight md:text-7xl">
+          Save the file.<br />See the page.
+        </h1>
+        <p class="hero mx-auto mt-5 max-w-md text-lg text-soft">
+          A tiny local server that reloads your browser when your files change.
+        </p>
+        <div class="hero mt-8 flex justify-center gap-3 text-sm font-medium">
+          <a href="#install" class="rounded-md bg-lime px-5 py-3 text-bg"
+            >Get started</a
+          >
+          <a
+            href="https://github.com/kituu-dev/belloh"
+            class="rounded-md border border-line bg-panel px-5 py-3"
+            >Get the code</a
+          >
+        </div>
+
+        <div class="stage mt-16 grid gap-4 text-left lg:grid-cols-2">
+          <div
+            class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-[#0c0c0c]"
+          >
+            <div class="border-b border-line px-4 py-3 text-xs text-soft">
+              <span>Windows PowerShell</span>
+            </div>
+            <div
+              id="term"
+              class="h-80 overflow-auto p-4 font-mono text-xs leading-5"
+              data-lenis-prevent
+            >
+              <div>
+                PS C:\my-project&gt; <span id="cmd">belloh</span
+                ><span class="cur"></span>
+              </div>
+              <pre class="out text-soft">
+ _          _ _       _
+| |__   ___| | | ___ | |__
+| '_ \ / _ \ | |/ _ \| '_ \
+| |_) |  __/ | | (_) | | | |
+|_.__/ \___|_|_|\___/|_| |_|
+</pre
+              >
+              <div class="out mt-2">
+                <span class="text-soft">Address:</span> http://127.0.0.1:5173
+              </div>
+              <div class="out">
+                <span class="text-soft">Reload:&nbsp;</span>
+                <span class="text-lime">enabled</span>
+              </div>
+              <div class="out mt-3">
+                <span class="text-soft">[12:04:21] :</span> HTML /index.html
+              </div>
+              <div class="out">
+                <span class="text-soft">[12:04:21] :</span> CSS&nbsp; /style.css
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel"
+          >
+            <div
+              class="flex items-center gap-3 border-b border-line px-4 py-2 text-xs text-soft"
+            >
+              <svg id="spin" class="i"><use href="#reload" /></svg>
+              <span class="flex-1 rounded-full bg-bg px-4 py-1"
+                >127.0.0.1:5173</span
+              >
+            </div>
+            <div
+              class="flex flex-1 flex-col items-center justify-center bg-white px-6 py-12 text-center text-neutral-900"
+            >
+              <p id="title" class="text-3xl font-semibold">Hello, world</p>
+              <span
+                id="chip"
+                class="mt-5 rounded-full bg-neutral-900 px-4 py-2 text-xs text-white transition-colors duration-500"
+                >A button</span
+              >
+            </div>
+            <button
+              id="save"
+              class="border-t border-line py-3 text-sm font-medium text-lime hover:bg-bg"
+            >
+              Save style.css
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <div class="card bg-panel p-6">
+          <svg class="i text-lime"><use href="#reload" /></svg>
+          <h2 class="mt-4 font-medium">Auto reload</h2>
+          <p class="mt-1 text-sm text-soft">Save and the tab refreshes.</p>
+        </div>
+        <div class="card bg-panel p-6">
+          <svg class="i text-lime"><use href="#folder" /></svg>
+          <h2 class="mt-4 font-medium">Any folder</h2>
+          <p class="mt-1 text-sm text-soft">No project config needed.</p>
+        </div>
+        <div class="card bg-panel p-6">
+          <svg class="i text-lime"><use href="#file" /></svg>
+          <h2 class="mt-4 font-medium">Single file</h2>
+          <p class="mt-1 text-sm text-soft">Open one page with -file.</p>
+        </div>
+        <div class="card bg-panel p-6">
+          <svg class="i text-lime"><use href="#shield" /></svg>
+          <h2 class="mt-4 font-medium">Private</h2>
+          <p class="mt-1 text-sm text-soft">
+            Local only by default. Hidden files blocked.
+          </p>
+        </div>
+      </section>
+
+      <section id="install" class="py-28 text-center">
+        <h2 class="text-3xl font-semibold tracking-tight">Install with Go</h2>
+        <div
+          class="mx-auto mt-6 flex max-w-xl items-center gap-3 rounded-lg border border-line bg-panel p-4 text-left font-mono text-sm"
+        >
+          <code id="go" class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap"
+            >go install github.com/kituu-dev/belloh@latest</code
+          >
+          <button
+            id="copy"
+            aria-label="Copy command"
+            class="text-soft hover:text-lime"
+          >
+            <svg class="i"><use href="#copy" /></svg>
+          </button>
+        </div>
+        <p id="note" class="mt-3 text-sm text-soft" aria-live="polite">
+          Then run <code class="text-ink">belloh</code> in your project folder.
+        </p>
+      </section>
+    </main>
+
+    <footer
+      class="border-t border-line py-8 text-center font-mono text-xs text-soft"
+    >
+      belloh v1.0.0 · MIT
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Background: a dot grid with a slow wave moving through it
+      const canvas = $("bg"),
+        ctx = canvas.getContext("2d");
+      let w = 0,
+        h = 0;
+      function size() {
+        if (innerWidth === w && canvas.clientHeight === h) return;
+        const d = Math.min(devicePixelRatio || 1, 2);
+        w = innerWidth;
+        h = canvas.clientHeight;
+        canvas.width = w * d;
+        canvas.height = h * d;
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+        draw(performance.now(), true);
+      }
+      function draw(t, once) {
+        ctx.clearRect(0, 0, w, h);
+        ctx.beginPath();
+        for (let x = 14; x < w; x += 28)
+          for (let y = 14; y < h; y += 28) {
+            const wave = Math.sin((x + y) / 140 - t / 900);
+            const r = 1 + wave * 0.5,
+              dy = wave * 3;
+            ctx.moveTo(x + r, y + dy);
+            ctx.arc(x, y + dy, r, 0, 7);
+          }
+        ctx.fillStyle = "rgba(183,240,74,.22)";
+        ctx.fill();
+        if (!once && !calm) requestAnimationFrame(draw);
+      }
+      addEventListener("resize", size);
+      size();
+      if (!calm) requestAnimationFrame(draw);
+
+      // The preview only changes when the visitor presses Save
+      const looks = [
+        ["Hello, world", "#171717"],
+        ["Saved and reloaded", "#4d7c0f"],
+        ["Still in sync", "#1d4ed8"],
+      ];
+      let n = 0,
+        turns = 0;
+      $("save").onclick = () => {
+        const [title, color] = looks[++n % 3];
+        $("title").textContent = title;
+        $("chip").style.backgroundColor = color;
+        const line = document.createElement("div");
+        line.className = "live";
+        line.textContent = `[${new Date().toTimeString().slice(0, 8)}] : Files changed, reloading 1 browser tab`;
+        const term = $("term");
+        term.append(line);
+        const old = term.querySelectorAll(".live");
+        if (old.length > 6) old[0].remove();
+        term.scrollTop = term.scrollHeight;
+        if (!calm && window.gsap)
+          gsap.to("#spin", {
+            rotation: 360 * ++turns,
+            duration: 0.5,
+            transformOrigin: "50% 50%",
+          });
+      };
+
+      $("copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText($("go").textContent);
+          $("note").textContent = "Copied to clipboard.";
+        } catch {
+          $("note").textContent = "Select the command to copy it.";
+        }
+      };
+
+      if (!calm && window.gsap && window.ScrollTrigger) {
+        gsap.registerPlugin(ScrollTrigger);
+        if (window.Lenis) {
+          const lenis = new Lenis({ anchors: true });
+          lenis.on("scroll", ScrollTrigger.update);
+          gsap.ticker.add((t) => lenis.raf(t * 1000));
+          gsap.ticker.lagSmoothing(0);
+        }
+        const typed = { n: 0 };
+        gsap
+          .timeline()
+          .from(".hero", {
+            y: 20,
+            opacity: 0,
+            stagger: 0.1,
+            duration: 0.7,
+            ease: "power3.out",
+          })
+          .from(".stage", { y: 30, opacity: 0, duration: 0.7 }, "-=.4")
+          .fromTo(
+            typed,
+            { n: 0 },
+            {
+              n: 6,
+              duration: 0.6,
+              ease: "none",
+              onStart: () => ($("cmd").textContent = ""),
+              onUpdate: () =>
+                ($("cmd").textContent = "belloh".slice(0, Math.round(typed.n))),
+            },
+          )
+          .from(".out", { opacity: 0, stagger: 0.12, duration: 0.05 }, "+=.2");
+        // Animate what is inside each card, so the grid never flashes as a grey block
+        gsap.from(".card > *", {
+          scrollTrigger: { trigger: ".card", start: "top 90%", once: true },
+          y: 10,
+          opacity: 0,
+          stagger: 0.03,
+        });
+      }
+    </script>
+  </body>
+</html>
