@@ -1,78 +1,55 @@
-# Yeet 🚀
+# Belloh
 
 A lightweight, fast development server with hot reload for static websites. Built with Go.
 
 ## Features
 
-✨ **Hot Reload** - Automatically refreshes your browser when files change  
-📁 **Static File Serving** - Serves HTML, CSS, JavaScript, images, and more  
-🎨 **Pretty CLI** - Beautiful console output with emojis and timestamps  
-⚡ **Fast** - Built with Go for maximum performance  
-🔍 **Smart Watching** - Ignores `node_modules` and hidden files  
-🌐 **Auto Browser Open** - Optionally opens your browser automatically
+- **Hot Reload** - Automatically refreshes your browser when files change
+- **Static File Serving** - Serves HTML, CSS, JavaScript, images, and more
+- **Clean CLI** - Readable console output with timestamps
+- **Fast** - Built with Go for maximum performance
+- **Smart Watching** - Ignores `node_modules` and hidden files
+- **Auto Browser Open** - Optionally opens your browser automatically
 
 ## Installation
 
-### Prerequisites
+### Download
 
-- Go 1.16 or higher installed on your system
+Unzip the file for your system and put `belloh` (`belloh.exe` on Windows) in a folder on your PATH.
 
-### Install from source
+### Build from source
+
+Requires Go 1.23 or higher.
 
 ```bash
-# Clone or download the repository
-git clone https://github.com/whistlink/yeet.git
-cd yeet
-
-# Initialize Go module
-go mod init github.com/whistlink/yeet
+git clone https://github.com/kituu-dev/belloh.git
+cd belloh
 go mod tidy
-
-# Install globally
+go test ./...
 go install
 ```
 
-### Add to PATH
-
-**Linux/Mac** - Add to `~/.bashrc` or `~/.zshrc`:
-
-```bash
-export PATH=$PATH:$(go env GOPATH)/bin
-```
-
-**Windows PowerShell** - Add to your PowerShell profile:
-
-```powershell
-notepad $PROFILE
-# Add this line:
-$env:PATH += ";$env:USERPROFILE\go\bin"
-```
-
-### Verify installation
-
-```bash
-yeet -h
-```
+`go install` places the program in `$(go env GOPATH)/bin`. Add that folder to your PATH if `belloh` is not found.
 
 ## Usage
 
 ### Basic Commands
 
 ```bash
-# Serve current directory on port 3000
-yeet
+# Serve current directory on port 5173
+belloh
 
 # Serve a specific directory
-yeet -dir ./dist
+belloh -dir ./dist
 
 # Use a different port
-yeet -port 8080
+belloh -port 8080
 
 # Don't open browser automatically
-yeet -open=false
+belloh -open=false
 
 # Combine multiple flags
-yeet -dir ./public -port 5000 -open=false
+belloh -dir ./public -port 5000 -open=false
 ```
 
 ### Command Line Flags
@@ -80,9 +57,11 @@ yeet -dir ./public -port 5000 -open=false
 | Flag    | Default | Description                           |
 | ------- | ------- | ------------------------------------- |
 | `-dir`  | `.`     | Directory to serve                    |
-| `-port` | `3000`  | Port to listen on                     |
+| `-port` | `5173`  | Port to listen on                     |
 | `-open` | `true`  | Automatically open browser on startup |
 | `-file` | `""`    | Individual HTML file to serve         |
+| `-host` | `127.0.0.1` | Address to listen on              |
+| `-version` | `false` | Print the version and exit         |
 
 ### Examples
 
@@ -91,26 +70,35 @@ yeet -dir ./public -port 5000 -open=false
 ```bash
 cd my-react-app
 npm run build
-yeet -dir ./build
+belloh -dir ./build
 ```
 
 **Run on a different port:**
 
 ```bash
-yeet -port 8080
+belloh -port 8080
 ```
 
 **Serve without opening browser:**
 
 ```bash
-yeet -open=false
+belloh -open=false
 ```
 
 **Serve a specific project:**
 
 ```bash
-yeet -dir ~/projects/my-website -port 3000
+belloh -dir ~/projects/my-website -port 3000
 ```
+
+## Security
+
+Belloh is a local development tool. Do not use it to host a live website.
+
+- Only your own computer can connect by default. To test on a phone on a trusted network, run `belloh -host 0.0.0.0`, then open your computer's IP address on the phone.
+- Files and folders whose names start with `.` are never served.
+- Links that lead outside the served folder are not followed.
+- Requests made under unknown domain names are refused.
 
 ## How It Works
 
@@ -122,35 +110,33 @@ yeet -dir ~/projects/my-website -port 3000
 ## Output Example
 
 ```
-┌────────────────────────────────────────┐
-│ 🚀 LiveGo Server Running               │
-├────────────────────────────────────────┤
-│ 📁 Directory: /home/user/myproject     │
-│ 🌐 Local:     http://localhost:3000    │
-│ 🔄 Hot Reload: enabled                 │
-└────────────────────────────────────────┘
+ _          _ _       _
+| |__   ___| | | ___ | |__
+| '_ \ / _ \ | |/ _ \| '_ \
+| |_) |  __/ | | (_) | | | |
+|_.__/ \___|_|_|\___/|_| |_|
 
-👀 Watching for file changes...
+  Directory:  /home/user/myproject
+  Address:    http://127.0.0.1:5173
+  Reload:     enabled
 
-[15:04:23] 🌐 /index.html
-[15:04:23] 🎨 /style.css
-[15:04:23] ⚡ /script.js
-[15:04:30] 🔄 Hot reload triggered (1 client)
+Watching for file changes. Press Ctrl+C to stop.
+
+[15:04:23] : HTML   /index.html
+[15:04:23] : CSS    /style.css
+[15:04:23] : JS     /script.js
+[15:04:30] : Files changed, reloading 1 browser tab
 ```
 
-## File Type Icons
+The console output is colored in supported terminals. Set the `NO_COLOR` environment variable to turn colors off.
 
-The server uses emoji icons to identify different file types in the console:
+## Request Labels
 
-- 🌐 HTML files
-- 🎨 CSS files
-- ⚡ JavaScript files
-- 🖼️ Images (PNG, JPG, SVG)
-- 📄 Other files
+Each request in the console is labelled by file type: `HTML`, `CSS`, `JS`, `IMAGE` (PNG, JPG, SVG) or `FILE` (anything else).
 
 ## Ignored Files
 
-LiveGo automatically ignores:
+Belloh automatically ignores:
 
 - `node_modules` directory
 - Hidden files and directories (starting with `.`)
@@ -162,7 +148,7 @@ LiveGo automatically ignores:
 
 ```bash
 # Use a different port
-yeet -port 8080
+belloh -port 8080
 ```
 
 ### Command not found
@@ -171,8 +157,8 @@ Make sure Go's bin directory is in your PATH:
 
 ```bash
 # Check if it's installed
-which yeet  # Linux/Mac
-Get-Command yeet  # Windows PowerShell
+which belloh  # Linux/Mac
+Get-Command belloh  # Windows PowerShell
 
 # Verify Go bin is in PATH
 echo $PATH | grep go/bin  # Linux/Mac
@@ -183,7 +169,7 @@ $env:PATH -split ';' | Select-String "go\\bin"  # Windows
 
 - Check browser console for connection errors
 - Make sure you're editing files in the served directory
-- Verify the reload script is injected (view page source, look for `/__yeet_reload.js`)
+- Verify the reload script is injected (view page source, look for `/__belloh_reload.js`)
 
 ## Contributing
 
@@ -191,7 +177,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-MIT License - feel free to use this in your projects!
+MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Credits
 
@@ -202,9 +188,4 @@ Built with:
 
 ---
 
-**Made with ❤️ for developers who love fast iteration**
-
-```
-
-Save this as `README.md` in your project root! 📝
-```
+**Made for developers who love fast iteration**
